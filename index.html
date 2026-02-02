@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speech → Code Translator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #e4e4e7;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      background: linear-gradient(90deg, #22c55e, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    
+    .subtitle {
+      color: #71717a;
+      font-size: 1.1rem;
+    }
+    
+    .mic-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    
+    .mic-btn {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(145deg, #22c55e, #16a34a);
+      color: white;
+      font-size: 2.5rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 20px rgba(34, 197, 94, 0.3);
+    }
+    
+    .mic-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 30px rgba(34, 197, 94, 0.4);
+    }
+    
+    .mic-btn.listening {
+      background: linear-gradient(145deg, #ef4444, #dc2626);
+      animation: pulse 1.5s infinite;
+      box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    
+    .status {
+      margin-top: 15px;
+      font-size: 0.9rem;
+      color: #a1a1aa;
+    }
+    
+    .status.active {
+      color: #22c55e;
+    }
+    
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    
+    @media (max-width: 768px) {
+      .panels { grid-template-columns: 1fr; }
+    }
+    
+    .panel {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    
+    .panel-header {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 12px 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .panel-header .icon {
+      font-size: 1.2rem;
+    }
+    
+    .panel-content {
+      padding: 16px;
+      min-height: 150px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .speech-text {
+      font-size: 1.3rem;
+      line-height: 1.6;
+      color: #f4f4f5;
+    }
+    
+    .speech-text.interim {
+      color: #71717a;
+      font-style: italic;
+    }
+    
+    .code-output {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.95rem;
+    }
+    
+    .code-block {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-left: 3px solid;
+    }
+    
+    .code-block.python { border-color: #3b82f6; }
+    .code-block.javascript { border-color: #eab308; }
+    .code-block.algebraic { border-color: #a855f7; }
+    .code-block.sql { border-color: #22c55e; }
+    .code-block.logic { border-color: #f97316; }
+    
+    .code-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      opacity: 0.7;
+    }
+    
+    .code-label.python { color: #3b82f6; }
+    .code-label.javascript { color: #eab308; }
+    .code-label.algebraic { color: #a855f7; }
+    .code-label.sql { color: #22c55e; }
+    .code-label.logic { color: #f97316; }
+    
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    
+    .history {
+      margin-top: 30px;
+    }
+    
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    
+    .history-header h2 {
+      font-size: 1.2rem;
+      color: #a1a1aa;
+    }
+    
+    .clear-btn {
+      background: transparent;
+      border: 1px solid #3f3f46;
+      color: #a1a1aa;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    
+    .clear-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .history-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    
+    .history-speech {
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      color: #d4d4d8;
+    }
+    
+    .history-code {
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #22c55e;
+      background: rgba(0,0,0,0.2);
+      padding: 8px;
+      border-radius: 4px;
+    }
+    
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #71717a;
+    }
+    
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #3f3f46;
+      border-top-color: #22c55e;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .error {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.1);
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🗣️ Speech → Code</h1>
+      <p class="subtitle">Translate human speech into code expressions</p>
+    </header>
+    
+    <div class="mic-section">
+      <button class="mic-btn" id="micBtn" onclick="toggleListening()">🎤</button>
+      <div class="status" id="status">Click to start listening</div>
+    </div>
+    
+    <div class="panels">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="icon">💬</span>
+          <span>You Said</span>
+        </div>
+        <div class="panel-content">
+          <div class="speech-text" id="speechText">
+            <span style="color: #71717a">Waiting for speech...</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="panel">
+        <div class="panel-header">
+          <span class="icon">💻</span>
+          <span>Code Translation</span>
+        </div>
+        <div class="panel-content code-output" id="codeOutput">
+          <span style="color: #71717a">Code will appear here...</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="history">
+      <div class="history-header">
+        <h2>📜 History</h2>
+        <button class="clear-btn" onclick="clearHistory()">Clear</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    // Use local proxy to avoid CORS issues
+    const LLM_URL = '/api/translate'
+    
+    let recognition = null
+    let isListening = false
+    let currentTranscript = ''
+    let history = []
+    
+    // Check for speech recognition support
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    
+    if (!SpeechRecognition) {
+      document.getElementById('status').innerHTML = '<span class="error">Speech recognition not supported in this browser. Try Chrome.</span>'
+      document.getElementById('micBtn').disabled = true
+    } else {
+      recognition = new SpeechRecognition()
+      recognition.continuous = true
+      recognition.interimResults = true
+      recognition.lang = 'en-US'
+      
+      recognition.onresult = (event) => {
+        let interim = ''
+        let final = ''
+        
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript
+          if (event.results[i].isFinal) {
+            final += transcript
+          } else {
+            interim += transcript
+          }
+        }
+        
+        if (final) {
+          currentTranscript = final.trim()
+          document.getElementById('speechText').innerHTML = currentTranscript
+          document.getElementById('speechText').className = 'speech-text'
+          translateToCode(currentTranscript)
+        } else if (interim) {
+          document.getElementById('speechText').innerHTML = interim
+          document.getElementById('speechText').className = 'speech-text interim'
+        }
+      }
+      
+      recognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error)
+        if (event.error === 'not-allowed') {
+          document.getElementById('status').innerHTML = '<span class="error">Microphone access denied</span>'
+        }
+        stopListening()
+      }
+      
+      recognition.onend = () => {
+        if (isListening) {
+          recognition.start() // Keep listening
+        }
+      }
+    }
+    
+    function toggleListening() {
+      if (isListening) {
+        stopListening()
+      } else {
+        startListening()
+      }
+    }
+    
+    function startListening() {
+      if (!recognition) return
+      
+      try {
+        recognition.start()
+        isListening = true
+        document.getElementById('micBtn').classList.add('listening')
+        document.getElementById('status').textContent = '🔴 Listening...'
+        document.getElementById('status').classList.add('active')
+      } catch (e) {
+        console.error('Failed to start:', e)
+      }
+    }
+    
+    function stopListening() {
+      if (!recognition) return
+      
+      recognition.stop()
+      isListening = false
+      document.getElementById('micBtn').classList.remove('listening')
+      document.getElementById('status').textContent = 'Click to start listening'
+      document.getElementById('status').classList.remove('active')
+    }
+    
+    async function translateToCode(text) {
+      const outputEl = document.getElementById('codeOutput')
+      outputEl.innerHTML = '<div class="loading"><div class="spinner"></div>Translating...</div>'
+      
+      const prompt = `You are a semantic translator that converts human speech into code expressions.
+Do NOT generate functional programs. Instead, express the MEANING of what was said using code syntax.
+
+Think of it like Google Translate, but the target language is code.
+
+Examples:
+- "I went outside" → location = Location.OUTSIDE or user.moveTo(Outside)
+- "The temperature is rising" → temperature += delta or trend = "increasing"
+- "She gave him the book" → transfer(item=book, from=she, to=him)
+- "I'm feeling tired" → user.energy = LOW or fatigue_level > threshold
+- "The meeting was cancelled" → meeting.status = Status.CANCELLED
+- "Three people arrived" → visitors.count += 3 or arrivals.push(...new Array(3))
+
+Provide translations in multiple formats. Be creative with the representation.
+
+Human said: "${text}"
+
+Respond with ONLY the code translations, no explanations. Format:
+PYTHON: <code>
+JAVASCRIPT: <code>
+ALGEBRAIC: <code>
+SQL: <code>
+LOGIC: <code>`
+
+      try {
+        const response = await fetch(LLM_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.7,
+            max_tokens: 500,
+            stop: ['\n\n\n']
+          })
+        })
+        
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        
+        const data = await response.json()
+        const content = data.choices?.[0]?.message?.content || 'No translation generated'
+        
+        displayCode(content, text)
+        addToHistory(text, content)
+        
+      } catch (error) {
+        console.error('Translation error:', error)
+        outputEl.innerHTML = `<div class="error">Failed to translate: ${error.message}</div>`
+      }
+    }
+    
+    function displayCode(content, originalText) {
+      const outputEl = document.getElementById('codeOutput')
+      
+      const languages = [
+        { key: 'PYTHON', class: 'python', label: 'Python' },
+        { key: 'JAVASCRIPT', class: 'javascript', label: 'JavaScript' },
+        { key: 'ALGEBRAIC', class: 'algebraic', label: 'Algebraic' },
+        { key: 'SQL', class: 'sql', label: 'SQL' },
+        { key: 'LOGIC', class: 'logic', label: 'Logic' }
+      ]
+      
+      let html = ''
+      
+      for (const lang of languages) {
+        const regex = new RegExp(`${lang.key}:\\s*(.+?)(?=(?:PYTHON|JAVASCRIPT|ALGEBRAIC|SQL|LOGIC):|$)`, 'is')
+        const match = content.match(regex)
+        
+        if (match && match[1].trim()) {
+          html += `
+            <div class="code-block ${lang.class}">
+              <div class="code-label ${lang.class}">${lang.label}</div>
+              <pre>${escapeHtml(match[1].trim())}</pre>
+            </div>
+          `
+        }
+      }
+      
+      // Fallback if parsing failed
+      if (!html) {
+        html = `<div class="code-block python">
+          <pre>${escapeHtml(content)}</pre>
+        </div>`
+      }
+      
+      outputEl.innerHTML = html
+    }
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div')
+      div.textContent = text
+      return div.innerHTML
+    }
+    
+    function addToHistory(speech, code) {
+      history.unshift({ speech, code, time: new Date() })
+      if (history.length > 20) history.pop()
+      renderHistory()
+    }
+    
+    function renderHistory() {
+      const listEl = document.getElementById('historyList')
+      
+      if (history.length === 0) {
+        listEl.innerHTML = '<div style="color: #71717a; text-align: center; padding: 20px;">No history yet</div>'
+        return
+      }
+      
+      listEl.innerHTML = history.map(item => {
+        // Extract just the first code line for preview
+        const firstLine = item.code.split('\n').find(l => l.includes(':'))?.split(':')[1]?.trim() || item.code.slice(0, 50)
+        
+        return `
+          <div class="history-item">
+            <div class="history-speech">"${escapeHtml(item.speech)}"</div>
+            <div class="history-code">${escapeHtml(firstLine)}</div>
+          </div>
+        `
+      }).join('')
+    }
+    
+    function clearHistory() {
+      history = []
+      renderHistory()
+    }
+    
+    // Initialize
+    renderHistory()
+  </script>
+</body>
+</html>

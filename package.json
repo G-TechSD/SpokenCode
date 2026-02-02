@@ -1,0 +1,22 @@
+{
+  "name": "speech-to-code",
+  "version": "1.0.0",
+  "description": "Translate human speech into code expressions - semantic translation, not code generation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "speech",
+    "code",
+    "translation",
+    "semantic",
+    "ai",
+    "llm"
+  ],
+  "author": "G-Tech SD",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.58.1"
+  }
+}
