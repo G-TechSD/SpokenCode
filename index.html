@@ -175,7 +175,7 @@
   <div class="container">
     <header>
       <h1>🗣️ Speech → Code</h1>
-      <p class="subtitle">Translate human speech into code expressions across 10 languages</p>
+      <p class="subtitle">Translate human speech into code expressions across 14 languages</p>
     </header>
     
     <div class="input-section">
@@ -196,7 +196,7 @@
       </div>
       
       <div class="panel">
-        <div class="panel-header"><span>💻</span><span>Code Translations (10 Languages)</span></div>
+        <div class="panel-header"><span>💻</span><span>Code Translations (14 Languages)</span></div>
         <div class="panel-content">
           <div class="code-grid" id="codeOutput"><span style="color:#71717a">Code will appear here...</span></div>
         </div>
@@ -287,7 +287,7 @@
     
     async function translateToCode(text) {
       const out = document.getElementById('codeOutput');
-      out.innerHTML = '<div class="loading"><div class="spinner"></div>Translating to 10 languages...</div>';
+      out.innerHTML = '<div class="loading"><div class="spinner"></div>Translating to 14 languages...</div>';
       
       const prompt = `You are a semantic translator converting human speech into code expressions.
 Do NOT generate functional programs. Express the MEANING using code syntax.
@@ -302,13 +302,17 @@ Examples:
 
 Human said: "${text}"
 
-Provide translations in these 10 formats (one line each, no explanations):
+Provide translations in these 14 formats (one line each, no explanations):
 PYTHON: <code>
 JAVASCRIPT: <code>
 TYPESCRIPT: <code>
+JAVA: <code>
+CSHARP: <code>
 RUBY: <code>
 GO: <code>
 RUST: <code>
+SWIFT: <code>
+KOTLIN: <code>
 CPP: <code>
 SQL: <code>
 HASKELL: <code>
@@ -332,8 +336,8 @@ LOGIC: <code>`;
     
     function displayCode(content, text) {
       const out = document.getElementById('codeOutput');
-      const langs = ['python','javascript','typescript','ruby','go','rust','cpp','sql','haskell','logic'];
-      const colors = { python:'#3b82f6', javascript:'#eab308', typescript:'#3178c6', ruby:'#cc342d', go:'#00add8', rust:'#dea584', cpp:'#00599c', sql:'#22c55e', haskell:'#5e5086', logic:'#f97316' };
+      const langs = ['python','javascript','typescript','java','csharp','ruby','go','rust','swift','kotlin','cpp','sql','haskell','logic'];
+      const colors = { python:'#3b82f6', javascript:'#eab308', typescript:'#3178c6', java:'#e76f00', csharp:'#68217a', ruby:'#cc342d', go:'#00add8', rust:'#dea584', swift:'#f05138', kotlin:'#7f52ff', cpp:'#00599c', sql:'#22c55e', haskell:'#5e5086', logic:'#f97316' };
       
       let html = '';
       langs.forEach(lang => {
